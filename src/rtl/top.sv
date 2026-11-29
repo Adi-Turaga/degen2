@@ -3,20 +3,32 @@
 module top #(
     parameter N = 3,
     parameter NUM_ELEMENTS = 64,
-    parameter US_PULSES = 700,
-    parameter PA_PULSES = 30,
+    parameter US_PULSES = 5,
+    parameter PA_PULSES = 9,
     parameter BAUD_RATE = 115200,
     parameter CLK_FREQ = 50_000_000
 )(
     input clk, rst_n, trig_in, din,
-    input en_all,
-    output logic pulse_w1, pulse_w2, pulse_w3
+    //input en_all,
+    output logic pulse_w1, pulse_w2, pulse_w3, trig_out, led_rx
 );
     
     logic [19:0] tA, tB, tC, tD, tE, tF;
     logic [2:0] bitmask_AB, bitmask_CD, bitmask_EF;
     logic [23:0] uart_packet;
     logic rx_valid, error;
+	 
+	 logic en_all;
+	 
+	 assign en_all = 1'b1;
+	 assign trig_out = trig_in;
+	 
+	 always_ff @(posedge clk) begin
+		 if (!rst_n)
+			  led_rx <= 1'b0;
+		 else if (rx_valid)
+			  led_rx <= 1'b1;
+	end
     
     uart_rx2 #(
         .BAUD_RATE(BAUD_RATE), .CLK_FREQ(CLK_FREQ)

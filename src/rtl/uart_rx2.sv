@@ -2,14 +2,14 @@
 
 module uart_rx2 #(
     parameter int BAUD_RATE = 115200,
-    parameter int CLK_FREQ = 50_000_000,
-    
-    localparam int TICK = CLK_FREQ / BAUD_RATE
+    parameter int CLK_FREQ = 50_000_000
 )(
     input clk, rst_n, din,
     output logic [23:0] packet_out,
     output logic rx_valid
 );
+
+	parameter int TICK = CLK_FREQ / BAUD_RATE;
 
     typedef enum logic [1:0] {
         IDLE,
