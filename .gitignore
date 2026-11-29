@@ -27,3 +27,4 @@ old_files
 src/obj_dir
 
 src/sim/waveforms
+*.bak
