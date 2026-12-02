@@ -3,8 +3,8 @@
 module top #(
     parameter N = 3,
     parameter NUM_ELEMENTS = 64,
-    parameter US_PULSES = 5,
-    parameter PA_PULSES = 9,
+    parameter US_PULSES = 3,
+    parameter PA_PULSES = 3,
     parameter BAUD_RATE = 115200,
     parameter CLK_FREQ = 50_000_000
 )(
