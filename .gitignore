@@ -12,6 +12,14 @@ vivado_project/*
 *.srcs/*
 .Xil/*
 
+# Quartus files
+db
+incremental_db
+output_files
+simulation
+*.qwf
+*.qws
+
 # Core project binaries if placed incorrectly
 *.cache/
 *.gen/
