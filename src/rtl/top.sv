@@ -18,7 +18,7 @@ module top #(
     logic [23:0] uart_packet;
     logic rx_valid, error;
 	 
-	 logic en_all;
+    logic en_all;
 	 
 	 assign en_all = 1'b1;
 	 assign trig_out = trig_in;

@@ -1,8 +1,8 @@
 `timescale 1ns / 1ps
 
 module tb_top2b #(
-    parameter integer US_PULSES = 700,
-    parameter integer PA_PULSES = 30,
+    parameter integer US_PULSES = 3,
+    parameter integer PA_PULSES = 20,
     parameter integer NUM_ELEMENTS = 64
 );
 
@@ -19,13 +19,15 @@ module tb_top2b #(
 
     reg clk;
     reg rst_n;
-    reg trig_in;
+    reg trig_in, trig_out;
     reg din;
     reg en_all;
+    reg led_rx;
 
     wire pulse_w1, pulse_w2, pulse_w3;
 
     top #(
+        .N(2),
         .BAUD_RATE(BAUD_RATE),
         .CLK_FREQ(CLK_FREQ),
         .NUM_ELEMENTS(NUM_ELEMENTS),
@@ -36,10 +38,12 @@ module tb_top2b #(
         .rst_n(rst_n),
         .trig_in(trig_in),
         .din(din),
-        .en_all(en_all),
+        //.en_all(en_all),
         .pulse_w1(pulse_w1),
         .pulse_w2(pulse_w2),
-        .pulse_w3(pulse_w3)
+        .pulse_w3(pulse_w3),
+        .trig_out(trig_out),
+        .led_rx(led_rx)
     );
 
     always #(CLK_PERIOD / 2) clk = ~clk;
