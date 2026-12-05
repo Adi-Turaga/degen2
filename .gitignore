@@ -36,3 +36,4 @@ src/obj_dir
 
 src/sim/waveforms
 *.bak
+*.vcd
