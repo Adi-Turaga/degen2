@@ -2,24 +2,29 @@ import serial
 import time
 
 class Pulse:
+
+    # values map to register values on FPGA
     tX_values = {
-        "tA": 0b0000, "tB": 0b0010,
-        "tC": 0b0100, "tD": 0b0110,
-        "tE": 0b1000, "tF": 0b1010
+        "A": 0b0000, "B": 0b0010,
+        "C": 0b0100, "D": 0b0110,
+        "E": 0b1000, "F": 0b1010
     }
 
-    def __init__(self, t_info: dict):
-        self.t1_del = t_info["t1"]  # t1 delay value (how long after trigger t1 is activated)
-        self.t2_del = t_info["t2"]  # t2 delay value (same logic as t1)
-        self.tX_sel = t_info["tX_sel"]  # which tX (tA, tB, ..., tF)
-        self.F_clk = t_info["F_clk"]    # FPGA clk frequency (50 MHz, 100 MHz, etc.)
-        self.T_trig = t_info["T_trig"]  # period of trigger, in scientific notation (e.g. 500e-6)
+    VALID_PAIRS = ("AB", "CD", "EF")
+    
+    def __init__(self, pair, start_t, stop_t, clk):
+        if pair not in self.VALID_PAIRS:
+            raise ValueError("pair must be AB, CD, or EF")
+        
+        self.pair = pair
+        self.start_t = start_t
+        self.stop_t = stop_t
+        self.clk = clk
 
-    def tX_assigned(self):
-        return self.tX_values[self.tX_sel]  # reads the dictionary above
-
-    def update_t1_del(self, new_t1_del: int): self.t1_del = new_t1_del
-    def update_t2_del(self, new_t2_del: int): self.t2_del = new_t2_del
+    def assign_tX(self):
+        tX1_e = self.tX_values[self.pair[0]]
+        tX2_e = self.tX_values[self.pair[1]]
+        return (tX1_e, tX2_e)
 
     def calculate_raw_delay(self):
         """
@@ -29,59 +34,59 @@ class Pulse:
             e.g.: t1_raw=0 and t2_raw=500: t1 is asserted immidiately and t2 is asserted after 500 cycles
         """
 
-        assert self.t1_del < self.t2_del, "[ERROR]: t1 value cannot be larger than t2 value" 
+        assert self.start_t < self.stop_t, "[ERROR]: start time cannot be larger than stop time" 
 
-        T_clk = 1/self.F_clk    # convert the frequency to period for easier calculations
+        # calculates number of cycles as a function of time and FPGA clk frequency
+        start_raw = round(self.start_t * self.clk)
+        stop_raw = round(self.stop_t * self.clk)
 
-        pw = self.t2_del - self.t1_del  # calculates pulse width
-        t1_raw = int(self.t1_del / T_clk)   # calculates how many cycles needed to start counter
-        t2_raw = int(self.t1_del + (pw / T_clk))    # same logic as t1_raw
-        print(f"@ {self.F_clk:_} Hz:")
+        print(f"t{self.pair} @ {self.clk:_} Hz:")
         print('-------------------------')
-        print(f"t1_raw: {t1_raw} cycles\nt2_raw: {t2_raw} cycles")
+        print(f"start: {start_raw} cycles\nstop: {stop_raw} cycles")
 
-        return (t1_raw, t2_raw)
+        return (start_raw, stop_raw)
 
     def encode_delays(self):
-        t1_raw, t2_raw = self.calculate_raw_delay()
+        start_raw, stop_raw = self.calculate_raw_delay()
+        tX1_e, tX2_e = self.assign_tX()
 
-        # encodes metadata in first 4 bits -> ORed with delay info in lower bits
-        t1 = (self.tX_assigned() << 20) | t1_raw
-        t2 = (self.tX_assigned() << 20) | t2_raw
+        # pack the UART packet into the specified format
+        tX1 = (tX1_e << 20) | start_raw
+        tX2 = (tX2_e << 20) | stop_raw
+
+        return (tX1, tX2)
+
+    def print_encoding(self):
+        tX1, tX2 = self.encode_delays()
         print("==================================================================")
-        print(f"t1 (bin): {t1:024b}\t(hex): {hex(t1)}\nt2 (bin): {t2:024b}\t(hex): {hex(t2)}")
+        print(f"tX1 (bin): {tX1:024b}\t(hex): {hex(tX1)}\ntX2 (bin): {tX2:024b}\t(hex): {hex(tX2)}")
         print("==================================================================")
-        return (t1, t2)
 
     def convert2bytes(self):
-        t1, t2 = self.encode_delays()
-        t1b = t1.to_bytes(3, byteorder="big")
-        t2b = t2.to_bytes(3, byteorder="big")
-        return t1b, t2b
+        """ Packs three 8-bit UART packets into a bigger packet and converts to bytes """
+        tX1, tX2 = self.encode_delays()
+        tX1b = tX1.to_bytes(3, byteorder="big")
+        tX2b = tX2.to_bytes(3, byteorder="big")
+        return tX1b, tX2b
 
-    def write(self, tX_sel: str, serial_port: str, baud_rate: int):
-        t1b, t2b = self.convert2bytes()
-        ser = serial.Serial(serial_port, baud_rate, timeout=1)
-        time.sleep(2)   # USED FOR ARDUINO TESTING
-        delay_sel = t1b if tX_sel == "t1" else t2b
-        ser.write(delay_sel)
-        ser.flush()
-
-    def write_both(self, serial_port: str, baud_rate: int):
-        self.write("t1", serial_port, baud_rate)
-        self.write("t2", serial_port, baud_rate)
+    def write(self, serial_port: str, baud_rate: int):
+        tX1b, tX2b = self.convert2bytes()
+        with serial.Serial(serial_port, baud_rate, timeout=1) as ser:
+            ser.write(tX1b)
+            ser.write(tX2b)
+            ser.flush()
 
 class Bitmask:
     tX_values = {
-        "tAB": 0b0010, "tCD": 0b0100, "tEF": 0b1000
+        "AB": 0b0010, "CD": 0b0100, "EF": 0b1000
     }
         
-    def __init__(self, b_info: dict):
-        self.bitmask = b_info["bitmask"]    # bitmask pattern
-        self.tX_sel = b_info["pulse_sel"]   # selection of the necessary pulse
+    def __init__(self, bitmask, pair):
+        self.bitmask = bitmask
+        self.pair = pair
 
     def tX_assigned(self) -> int:
-        return (self.tX_values[self.tX_sel] | 0b001)   # ORed with 0b0001 to set is_bitmask=1
+        return (self.tX_values[self.pair] | 0b001)   # ORed with 0b0001 to set is_bitmask=1
 
     def update_bitmask(self, new_bitmask: int):
         self.bitmask = new_bitmask
@@ -98,7 +103,6 @@ class Bitmask:
 
     def write(self, serial_port: str, baud_rate: int):
         ser = serial.Serial(serial_port, baud_rate, timeout=1)
-        time.sleep(2)   # USED FOR ARDUINO TESTING
         bitmask_b = self.convert2bytes()
         ser.write(bitmask_b)
         ser.flush()
