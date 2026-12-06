@@ -1,28 +1,38 @@
 import subprocess
 import shutil
+import platform
 from pathlib import Path
 
-# C:\intelFPGA_standard\24.1std\quartus\bin64
+# Automatically detect OS
+OS = platform.system()
 
-QUARTUS_BIN = Path(
-    r"C:\intelFPGA_standard\24.1std\quartus\bin64"
-)
+if OS not in ("Windows", "Linux"):
+    raise OSError(f"Unsupported operating system: {OS}")
 
-QUARTUS_SH = QUARTUS_BIN / "quartus_sh.exe"
-QUARTUS_PGM = QUARTUS_BIN / "quartus_pgm.exe"
+# Locate Quartus executables on PATH
+QUARTUS_SH = shutil.which("quartus_sh")
+QUARTUS_PGM = shutil.which("quartus_pgm")
+
+if QUARTUS_SH is None:
+    raise FileNotFoundError("quartus_sh not found on PATH")
+
+# Project paths
+BASE_DIR = Path(__file__).resolve().parent
+BITSTREAM_DIR = BASE_DIR / "bitstreams"
+OUTPUT_DIR = BASE_DIR / "output_files"
 
 PROJECT = "top"
 
 # N, NUM_ELEMENTS, US_PULSES, PA_PULSES
 CONFIGS = [
-    #(3, 64, 3, 20),
-    #(3, 64, 750, 20),
-    #(2, 64, 3, 20),
-    #(2, 64, 750, 20),
+    (3, 64, 3, 50),
+    (3, 64, 750, 50),
+    (2, 64, 3, 50),
+    (2, 64, 750, 50),
     (3, 64, 1000, 100)
 ]
 
-Path("bitstreams").mkdir(exist_ok=True)
+BITSTREAM_DIR.mkdir(exist_ok=True)
 
 for n, ne, us, pa in CONFIGS:
 
@@ -31,16 +41,20 @@ for n, ne, us, pa in CONFIGS:
     print(f"Compiling {name}...")
 
     subprocess.run([
-        str(QUARTUS_SH),
+        QUARTUS_SH,
         "-t", "build_config.tcl",
         PROJECT,
         str(n),
         str(ne),
         str(us),
         str(pa)
-    ], check=True)
+    ], cwd=BASE_DIR, check=True)
 
     shutil.copy2(
-        f"output_files/{PROJECT}.sof",
-        f"bitstreams/{name}.sof"
+        OUTPUT_DIR / f"{PROJECT}.sof",
+        BITSTREAM_DIR / f"{name}.sof"
     )
+
+    print(f"Successfully generated {name}.sof")
+
+print("All bitstreams generated successfully.")

@@ -1,16 +1,28 @@
 import subprocess
+import platform
+import shutil
+import argparse
 from pathlib import Path
 
-# # C:\intelFPGA_standard\24.1std\quartus\bin64
+# Automatically detect operating system
+OS = platform.system()
 
-QUARTUS_PGM = Path(
-    r"C:\intelFPGA_standard\24.1std\quartus\bin64\quartus_pgm.exe"
-)
+if OS == "Windows":
+    QUARTUS_PGM = shutil.which("quartus_pgm.exe")
+elif OS == "Linux":
+    QUARTUS_PGM = shutil.which("quartus_pgm")
+else:
+    raise OSError(f"Unsupported operating system: {OS}")
 
 BITSTREAM_DIR = Path(__file__).resolve().parent / "bitstreams"
 
 
 def program_fpga(n, num_elements, us_pulses, pa_pulses):
+
+    if QUARTUS_PGM is None:
+        raise FileNotFoundError(
+            "quartus_pgm not found on PATH"
+        )
 
     bitstream = BITSTREAM_DIR / (
         f"degen_{n}n_{num_elements}el_"
@@ -21,7 +33,7 @@ def program_fpga(n, num_elements, us_pulses, pa_pulses):
         raise FileNotFoundError(bitstream)
 
     subprocess.run([
-        str(QUARTUS_PGM),
+        QUARTUS_PGM,
         "-c", "1",
         "-m", "JTAG",
         "-o", f"p;{bitstream}"
@@ -29,8 +41,8 @@ def program_fpga(n, num_elements, us_pulses, pa_pulses):
 
     print(f"Successfully programmed {bitstream.name}")
 
+
 if __name__ == "__main__":
-    import argparse
 
     parser = argparse.ArgumentParser()
 
