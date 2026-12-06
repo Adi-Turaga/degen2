@@ -102,30 +102,16 @@ I used `Python` to write a small library called `Degen`, which makes encoding an
 - Sends data to the FPGA using `pyserial`
 
 ```python
-# Adapted from py2degen/tests/test.py
+# Adapted from py2degen/test.py
 
 from Degen import Pulse, Bitmask
 
 BAUD_RATE = 115200
+COM_PORT = 'COM7'
+F_CLK = 50e6
 
-p1 = {
-    "t1": 0,
-    "t2": 10e-6,
-    "tX_sel": "tF",
-    "F_clk": 50_000_000,
-    "T_trig": 500
-}
-
-b1 = {
-    "pulse_sel": "tAB",
-    "bitmask": 0b100
-}
-
-p = Pulse(p1)
-p.write('t1', 'COM5', BAUD_RATE)   # automatically converts packet to bytes and sends over UART
-
-b = Bitmask(b1)
-b.write('COM5', BAUD_RATE)    # automatically converts packet to bytes and sends over UART
+pAB = Pulse(pair="AB", start_t=0, stop_t=10e-6, clk=50e6) # create a 10 us pulse for tAB
+pAB.write(COM_PORT, BAUD_RATE) # write pulse configuration to FPGA registers over UART
 ```
 
 ## FPGA vs. MCU in this case
@@ -139,11 +125,8 @@ I used a `Terasic DE0-Nano` for this project; however, I used Vivado for all of 
 ## Repository Structure
 - `src/`: contains RTL, testbenches, and constraints
 - `py2degen/`: contains the Python API (`Degen`) to send delay and bitmask configurations over UART to the FPGA
+- `quartus/`: contains Quartus project files and pin assignments
 - `imgs`: contains images used in this repo (DG535 timing diagram, RTL schematic, and **final top module waveform**)
 
 ## Last few steps
-- Write final pin assignments (the constraints in `src` are testing assignments to validate behavior)
 - Possibly implement a phase-locked loop (PLL) to minimize jitter (although the jitter is already extremely low, on nanosecond-scale)# degen2
-# degen2
-# degen2
-# degen2
