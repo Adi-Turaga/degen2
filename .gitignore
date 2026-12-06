@@ -19,6 +19,7 @@ output_files
 simulation
 *.qwf
 *.qws
+quartus/bitstreams
 
 # Core project binaries if placed incorrectly
 *.cache/
