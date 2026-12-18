@@ -1,4 +1,4 @@
-from Degen import Pulse, Bitmask
+from py2degen.Degen import Pulse, Bitmask
 
 BAUD_RATE = 115200
 
